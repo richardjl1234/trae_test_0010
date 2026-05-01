@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排序算法可视化</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #ffffff;
+            color: #262730;
+            padding: 0;
+        }
+        
+        .container {
+            max-width: 100%;
+            padding: 0;
+        }
+        
+        .mermaid-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+            overflow-x: auto;
+        }
+        
+        .mermaid {
+            text-align: center;
+        }
+        
+        .visualization-container {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+        
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 400px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-primary {
+            background-color: #ff4b4b;
+            color: white;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background-color: #e03e3e;
+        }
+        
+        .btn-secondary {
+            background-color: #f0f2f6;
+            color: #262730;
+            border: 1px solid #d6d6d6;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #e0e2e6;
+        }
+        
+        .select-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .select-group label {
+            font-size: 14px;
+            font-weight: 500;
+            min-width: 80px;
+        }
+        
+        .select-group select {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px 12px;
+            border: 1px solid #d6d6d6;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: #ffffff;
+            cursor: pointer;
+        }
+        
+        .select-group select:focus {
+            outline: none;
+            border-color: #ff4b4b;
+            box-shadow: 0 0 0 2px rgba(255, 75, 75, 0.2);
+        }
+        
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .slider-group label {
+            font-size: 14px;
+            font-weight: 500;
+            min-width: 80px;
+        }
+        
+        .slider-group input[type="range"] {
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .slider-group .value {
+            min-width: 50px;
+            font-size: 14px;
+            color: #ff4b4b;
+            font-weight: 600;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #ff4b4b;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #262730;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .status-info {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-success {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
+        
+        .color-normal { background-color: #3498db; }
+        .color-compare { background-color: #e74c3c; }
+        .color-pivot { background-color: #f39c12; }
+        .color-sorted { background-color: #2ecc71; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="mermaid-container">
+            <div id="mermaid-diagram" class="mermaid"></div>
+        </div>
+        
+        <div class="visualization-container">
+            <div class="controls">
+                <div class="select-group">
+                    <label>算法:</label>
+                    <select id="algorithmSelect">
+                        <option value="冒泡排序">冒泡排序</option>
+                        <option value="选择排序">选择排序</option>
+                        <option value="插入排序">插入排序</option>
+                        <option value="归并排序">归并排序</option>
+                        <option value="快速排序">快速排序</option>
+                        <option value="堆排序">堆排序</option>
+                    </select>
+                </div>
+                <button id="generateBtn" class="btn btn-secondary">🔄 重新生成</button>
+                <button id="sortBtn" class="btn btn-primary">▶️ 开始排序</button>
+                <button id="stopBtn" class="btn btn-secondary" disabled>⏹️ 停止</button>
+            </div>
+            
+            <div class="slider-group">
+                <label>数据量:</label>
+                <input type="range" id="dataSize" min="100" max="10000" value="5000" step="100">
+                <span class="value" id="dataSizeValue">5000</span>
+            </div>
+            
+            <div class="slider-group" style="margin-top: 10px;">
+                <label>速度:</label>
+                <input type="range" id="speed" min="0.1" max="5.0" value="1.0" step="0.1">
+                <span class="value" id="speedValue">1.0x</span>
+            </div>
+            
+            <canvas id="sortCanvas"></canvas>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color color-normal"></div>
+                    <span>普通数据</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-compare"></div>
+                    <span>正在比较</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-pivot"></div>
+                    <span>基准/枢轴</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-sorted"></div>
+                    <span>已排序</span>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">比较次数</div>
+                    <div class="stat-value" id="comparisons">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">交换次数</div>
+                    <div class="stat-value" id="swaps">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">耗时</div>
+                    <div class="stat-value" id="time">0.00s</div>
+                </div>
+            </div>
+            
+            <div id="status" class="status status-info">
+                ℹ️ 点击"开始排序"按钮开始可视化
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SortAlgorithms = {
+            async bubbleSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const n = arr.length;
+                const data = arr.slice();
+                
+                for (let i = 0; i < n; i++) {
+                    if (shouldStop()) break;
+                    
+                    let swapped = false;
+                    for (let j = 0; j < n - i - 1; j++) {
+                        if (shouldStop()) break;
+                        
+                        comparisons++;
+                        await updateCallback(data, [j, j + 1], -1, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (data[j] > data[j + 1]) {
+                            [data[j], data[j + 1]] = [data[j + 1], data[j]];
+                            swaps++;
+                            swapped = true;
+                            await updateCallback(data, [j, j + 1], -1, new Set(), comparisons, swaps);
+                            await this.sleep(sleepTime);
+                        }
+                    }
+                    
+                    const sortedIndices = new Set();
+                    for (let k = n - i - 1; k < n; k++) {
+                        sortedIndices.add(k);
+                    }
+                    await updateCallback(data, [], -1, sortedIndices, comparisons, swaps);
+                    
+                    if (!swapped) break;
+                }
+                
+                return { data, comparisons, swaps };
+            },
+
+            async selectionSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const n = arr.length;
+                const data = arr.slice();
+                
+                for (let i = 0; i < n - 1; i++) {
+                    if (shouldStop()) break;
+                    
+                    let minIdx = i;
+                    for (let j = i + 1; j < n; j++) {
+                        if (shouldStop()) break;
+                        
+                        comparisons++;
+                        await updateCallback(data, [j, minIdx], -1, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (data[j] < data[minIdx]) {
+                            minIdx = j;
+                        }
+                    }
+                    
+                    if (minIdx !== i) {
+                        [data[i], data[minIdx]] = [data[minIdx], data[i]];
+                        swaps++;
+                        await updateCallback(data, [i, minIdx], -1, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                    
+                    const sortedIndices = new Set();
+                    for (let k = 0; k <= i; k++) {
+                        sortedIndices.add(k);
+                    }
+                    await updateCallback(data, [], -1, sortedIndices, comparisons, swaps);
+                }
+                
+                return { data, comparisons, swaps };
+            },
+
+            async insertionSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const n = arr.length;
+                const data = arr.slice();
+                
+                for (let i = 1; i < n; i++) {
+                    if (shouldStop()) break;
+                    
+                    const key = data[i];
+                    let j = i - 1;
+                    
+                    comparisons++;
+                    await updateCallback(data, [i, j], -1, new Set(), comparisons, swaps);
+                    await this.sleep(sleepTime);
+                    
+                    while (j >= 0 && data[j] > key) {
+                        if (shouldStop()) break;
+                        
+                        comparisons++;
+                        data[j + 1] = data[j];
+                        swaps++;
+                        j--;
+                        await updateCallback(data, [j + 1, j], -1, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                    data[j + 1] = key;
+                    
+                    const sortedIndices = new Set();
+                    for (let k = 0; k <= i; k++) {
+                        sortedIndices.add(k);
+                    }
+                    await updateCallback(data, [], -1, sortedIndices, comparisons, swaps);
+                }
+                
+                return { data, comparisons, swaps };
+            },
+
+            async mergeSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const data = arr.slice();
+                
+                const mergeSortHelper = async (left, right) => {
+                    if (shouldStop()) return;
+                    if (left < right) {
+                        const mid = Math.floor((left + right) / 2);
+                        await mergeSortHelper(left, mid);
+                        await mergeSortHelper(mid + 1, right);
+                        await merge(left, mid, right);
+                    }
+                };
+                
+                const merge = async (left, mid, right) => {
+                    if (shouldStop()) return;
+                    
+                    const leftTemp = data.slice(left, mid + 1);
+                    const rightTemp = data.slice(mid + 1, right + 1);
+                    
+                    let i = 0, j = 0, k = left;
+                    
+                    while (i < leftTemp.length && j < rightTemp.length) {
+                        if (shouldStop()) break;
+                        
+                        comparisons++;
+                        await updateCallback(data, [k], mid, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (leftTemp[i] <= rightTemp[j]) {
+                            data[k] = leftTemp[i];
+                            i++;
+                        } else {
+                            data[k] = rightTemp[j];
+                            j++;
+                        }
+                        swaps++;
+                        k++;
+                        await updateCallback(data, [k - 1], mid, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                    
+                    while (i < leftTemp.length) {
+                        if (shouldStop()) break;
+                        data[k] = leftTemp[i];
+                        swaps++;
+                        i++;
+                        k++;
+                        await updateCallback(data, [k - 1], mid, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                    
+                    while (j < rightTemp.length) {
+                        if (shouldStop()) break;
+                        data[k] = rightTemp[j];
+                        swaps++;
+                        j++;
+                        k++;
+                        await updateCallback(data, [k - 1], mid, new Set(), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                };
+                
+                await mergeSortHelper(0, data.length - 1);
+                
+                return { data, comparisons, swaps };
+            },
+
+            async quickSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const data = arr.slice();
+                const sortedIndices = new Set();
+                
+                const quickSortHelper = async (low, high) => {
+                    if (shouldStop()) return;
+                    if (low < high) {
+                        const pi = await partition(low, high);
+                        sortedIndices.add(pi);
+                        await updateCallback(data, [], -1, new Set(sortedIndices), comparisons, swaps);
+                        await quickSortHelper(low, pi - 1);
+                        await quickSortHelper(pi + 1, high);
+                    } else if (low === high) {
+                        sortedIndices.add(low);
+                        await updateCallback(data, [], -1, new Set(sortedIndices), comparisons, swaps);
+                    }
+                };
+                
+                const partition = async (low, high) => {
+                    if (shouldStop()) return low;
+                    
+                    const pivot = data[high];
+                    let i = low - 1;
+                    
+                    for (let j = low; j < high; j++) {
+                        if (shouldStop()) break;
+                        
+                        comparisons++;
+                        await updateCallback(data, [j, high], high, new Set(sortedIndices), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (data[j] <= pivot) {
+                            i++;
+                            if (i !== j) {
+                                [data[i], data[j]] = [data[j], data[i]];
+                                swaps++;
+                                await updateCallback(data, [i, j], high, new Set(sortedIndices), comparisons, swaps);
+                                await this.sleep(sleepTime);
+                            }
+                        }
+                    }
+                    
+                    if (i + 1 !== high) {
+                        [data[i + 1], data[high]] = [data[high], data[i + 1]];
+                        swaps++;
+                        await updateCallback(data, [i + 1, high], high, new Set(sortedIndices), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                    }
+                    
+                    return i + 1;
+                };
+                
+                await quickSortHelper(0, data.length - 1);
+                
+                return { data, comparisons, swaps };
+            },
+
+            async heapSort(arr, updateCallback, sleepTime, shouldStop) {
+                let comparisons = 0;
+                let swaps = 0;
+                const n = arr.length;
+                const data = arr.slice();
+                const sortedIndices = new Set();
+                
+                const heapify = async (n, i) => {
+                    if (shouldStop()) return;
+                    
+                    let largest = i;
+                    const l = 2 * i + 1;
+                    const r = 2 * i + 2;
+                    
+                    if (l < n) {
+                        comparisons++;
+                        await updateCallback(data, [i, l], -1, new Set(sortedIndices), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (data[l] > data[largest]) {
+                            largest = l;
+                        }
+                    }
+                    
+                    if (r < n) {
+                        comparisons++;
+                        await updateCallback(data, [i, r], -1, new Set(sortedIndices), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        if (data[r] > data[largest]) {
+                            largest = r;
+                        }
+                    }
+                    
+                    if (largest !== i) {
+                        [data[i], data[largest]] = [data[largest], data[i]];
+                        swaps++;
+                        await updateCallback(data, [i, largest], -1, new Set(sortedIndices), comparisons, swaps);
+                        await this.sleep(sleepTime);
+                        
+                        await heapify(n, largest);
+                    }
+                };
+                
+                for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+                    if (shouldStop()) break;
+                    await heapify(n, i);
+                }
+                
+                for (let i = n - 1; i > 0; i--) {
+                    if (shouldStop()) break;
+                    
+                    [data[0], data[i]] = [data[i], data[0]];
+                    swaps++;
+                    sortedIndices.add(i);
+                    await updateCallback(data, [0, i], -1, new Set(sortedIndices), comparisons, swaps);
+                    await this.sleep(sleepTime);
+                    
+                    await heapify(i, 0);
+                }
+                
+                sortedIndices.add(0);
+                
+                return { data, comparisons, swaps };
+            },
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        };
+
+        const TIME_FACTORS = {
+            '冒泡排序': 1.0,
+            '选择排序': 0.8,
+            '插入排序': 0.6,
+            '归并排序': 0.15,
+            '快速排序': 0.1,
+            '堆排序': 0.12
+        };
+
+        const BASE_SLEEP_TIME = 3;
+
+        const SORT_FUNCTIONS = {
+            '冒泡排序': SortAlgorithms.bubbleSort.bind(SortAlgorithms),
+            '选择排序': SortAlgorithms.selectionSort.bind(SortAlgorithms),
+            '插入排序': SortAlgorithms.insertionSort.bind(SortAlgorithms),
+            '归并排序': SortAlgorithms.mergeSort.bind(SortAlgorithms),
+            '快速排序': SortAlgorithms.quickSort.bind(SortAlgorithms),
+            '堆排序': SortAlgorithms.heapSort.bind(SortAlgorithms)
+        };
+
+        const MERMAID_DIAGRAMS = {
+            '冒泡排序': `graph TD
+    A[开始] --> B[遍历数组]
+    B --> C{比较相邻元素}
+    C -->|前 > 后| D[交换位置]
+    C -->|前 <= 后| E[继续]
+    D --> E
+    E --> F{遍历完成?}
+    F -->|否| B
+    F -->|是| G[输出有序数组]
+    G --> H[结束]`,
+            
+            '选择排序': `graph TD
+    A[开始] --> B[遍历未排序部分]
+    B --> C[找到最小值索引]
+    C --> D[与当前位置交换]
+    D --> E{遍历完成?}
+    E -->|否| B
+    E -->|是| F[输出有序数组]
+    F --> G[结束]`,
+            
+            '插入排序': `graph TD
+    A[开始] --> B[从第二个元素开始]
+    B --> C[保存当前值]
+    C --> D[向前比较]
+    D --> E{前元素 > 当前值?}
+    E -->|是| F[前元素后移]
+    F --> D
+    E -->|否| G[插入当前值]
+    G --> H{遍历完成?}
+    H -->|否| B
+    H -->|是| I[输出有序数组]
+    I --> J[结束]`,
+            
+            '归并排序': `graph TD
+    A[开始] --> B{数组长度 > 1?}
+    B -->|否| C[返回数组]
+    B -->|是| D[分成两半]
+    D --> E[递归排序左半]
+    D --> F[递归排序右半]
+    E --> G[合并两个有序数组]
+    F --> G
+    G --> H[输出有序数组]
+    H --> I[结束]`,
+            
+            '快速排序': `graph TD
+    A[开始] --> B{数组长度 > 1?}
+    B -->|否| C[返回数组]
+    B -->|是| D[选择基准元素]
+    D --> E[分区: 小左大右]
+    E --> F[递归排序左部]
+    E --> G[递归排序右部]
+    F --> H[合并结果]
+    G --> H
+    H --> I[输出有序数组]
+    I --> J[结束]`,
+            
+            '堆排序': `graph TD
+    A[开始] --> B[构建最大堆]
+    B --> C[取出堆顶元素]
+    C --> D[堆尾元素移到堆顶]
+    D --> E[调整堆]
+    E --> F{堆非空?}
+    F -->|是| C
+    F -->|否| G[输出有序数组]
+    G --> H[结束]`
+        };
+
+        let currentData = [];
+        let originalData = [];
+        let chart = null;
+        let isSorting = false;
+        let shouldStopFlag = false;
+        let currentAlgorithm = '冒泡排序';
+
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+
+        function generateData(size) {
+            const data = [];
+            for (let i = 0; i < size; i++) {
+                data.push(Math.floor(Math.random() * 10000) + 1);
+            }
+            return data;
+        }
+
+        async function updateMermaid(algorithm) {
+            const diagramContainer = document.getElementById('mermaid-diagram');
+            const diagram = MERMAID_DIAGRAMS[algorithm];
+            
+            try {
+                const { svg } = await mermaid.render('mermaid-svg-' + Date.now(), diagram);
+                diagramContainer.innerHTML = svg;
+            } catch (error) {
+                console.error('Mermaid渲染错误:', error);
+                diagramContainer.innerHTML = '<p style="color: red;">流程图渲染失败</p>';
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('sortCanvas').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '数值',
+                        data: [],
+                        backgroundColor: [],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart(data, highlights = [], pivot = -1, sortedIndices = new Set()) {
+            if (!chart) return;
+            
+            const displayCount = Math.min(data.length, 200);
+            const step = Math.ceil(data.length / displayCount);
+            const displayData = [];
+            const displayLabels = [];
+            const colors = [];
+            
+            for (let i = 0; i < displayCount; i++) {
+                const idx = i * step;
+                displayData.push(data[idx]);
+                displayLabels.push(i);
+                
+                if (sortedIndices.has(idx)) {
+                    colors.push('rgb(46, 204, 113)');
+                } else if (idx === pivot) {
+                    colors.push('rgb(243, 156, 18)');
+                } else if (highlights.includes(idx)) {
+                    colors.push('rgb(231, 76, 60)');
+                } else {
+                    colors.push('rgb(52, 152, 219)');
+                }
+            }
+            
+            chart.data.labels = displayLabels;
+            chart.data.datasets[0].data = displayData;
+            chart.data.datasets[0].backgroundColor = colors;
+            chart.update('none');
+        }
+
+        function updateStats(comparisons, swaps, time) {
+            document.getElementById('comparisons').textContent = comparisons.toLocaleString();
+            document.getElementById('swaps').textContent = swaps.toLocaleString();
+            document.getElementById('time').textContent = time.toFixed(2) + 's';
+        }
+
+        function updateStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.className = `status status-${type}`;
+            status.textContent = message;
+        }
+
+        async function runSort() {
+            if (isSorting) return;
+            
+            isSorting = true;
+            shouldStopFlag = false;
+            
+            document.getElementById('sortBtn').disabled = true;
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('dataSize').disabled = true;
+            document.getElementById('speed').disabled = true;
+            document.getElementById('algorithmSelect').disabled = true;
+            
+            updateStatus(`⏳ 正在执行 ${currentAlgorithm}...`, 'warning');
+            
+            updateStats(0, 0, 0);
+            
+            const speed = parseFloat(document.getElementById('speed').value);
+            const factor = TIME_FACTORS[currentAlgorithm] / speed;
+            const sleepTime = BASE_SLEEP_TIME * factor;
+            
+            const data = currentData.slice();
+            const sortFunc = SORT_FUNCTIONS[currentAlgorithm];
+            
+            const startTime = performance.now();
+            let lastUpdateTime = performance.now();
+            
+            const updateCallback = async (d, h, p, s, comparisons, swaps) => {
+                const now = performance.now();
+                const elapsed = (now - startTime) / 1000;
+                
+                if (now - lastUpdateTime > 50 || h.length > 0) {
+                    updateChart(d, h, p, s);
+                    updateStats(comparisons, swaps, elapsed);
+                    lastUpdateTime = now;
+                }
+            };
+            
+            const shouldStop = () => shouldStopFlag;
+            
+            try {
+                const result = await sortFunc(data, updateCallback, sleepTime, shouldStop);
+                
+                const endTime = performance.now();
+                const elapsedTime = (endTime - startTime) / 1000;
+                
+                updateChart(result.data, [], -1, new Set(Array.from({length: result.data.length}, (_, i) => i)));
+                updateStats(result.comparisons, result.swaps, elapsedTime);
+                
+                if (shouldStopFlag) {
+                    updateStatus('⚠️ 排序已停止', 'info');
+                } else {
+                    updateStatus('✅ 排序已完成！', 'success');
+                }
+            } catch (error) {
+                console.error('排序错误:', error);
+                updateStatus('❌ 排序出错: ' + error.message, 'warning');
+            }
+            
+            isSorting = false;
+            document.getElementById('sortBtn').disabled = false;
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('dataSize').disabled = false;
+            document.getElementById('speed').disabled = false;
+            document.getElementById('algorithmSelect').disabled = false;
+        }
+
+        function stopSort() {
+            shouldStopFlag = true;
+        }
+
+        function regenerateData() {
+            if (isSorting) return;
+            
+            const size = parseInt(document.getElementById('dataSize').value);
+            currentData = generateData(size);
+            originalData = currentData.slice();
+            
+            updateChart(currentData, [], -1, new Set());
+            updateStats(0, 0, 0);
+            updateStatus('ℹ️ 点击"开始排序"按钮开始可视化', 'info');
+        }
+
+        function handleAlgorithmChange() {
+            const select = document.getElementById('algorithmSelect');
+            currentAlgorithm = select.value;
+            updateMermaid(currentAlgorithm);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            regenerateData();
+            updateMermaid(currentAlgorithm);
+            
+            document.getElementById('generateBtn').addEventListener('click', regenerateData);
+            document.getElementById('sortBtn').addEventListener('click', runSort);
+            document.getElementById('stopBtn').addEventListener('click', stopSort);
+            document.getElementById('algorithmSelect').addEventListener('change', handleAlgorithmChange);
+            
+            document.getElementById('dataSize').addEventListener('input', function(e) {
+                document.getElementById('dataSizeValue').textContent = e.target.value;
+            });
+            document.getElementById('dataSize').addEventListener('change', regenerateData);
+            
+            document.getElementById('speed').addEventListener('input', function(e) {
+                document.getElementById('speedValue').textContent = e.target.value + 'x';
+            });
+        });
+    </script>
+</body>
+</html>
